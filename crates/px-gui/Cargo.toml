@@ -14,8 +14,9 @@ path = "src/main.rs"
 [dependencies]
 log = "0.4"
 # OpenGL (glow) instead of the default wgpu: a fraction of the code size and no slow adapter
-# enumeration at startup. No eframe system font scan: CJK fonts load on demand in theme.rs.
-eframe = { version = "0.37.0", default-features = false, features = ["glow", "default_fonts", "accesskit", "clipboard", "links", "wayland", "x11"] }
+# enumeration at startup. system_fonts finds fallback fonts for file names in any script, on a
+# background thread and only for missing glyphs, so it costs nothing at startup.
+eframe = { version = "0.37.0", default-features = false, features = ["glow", "default_fonts", "accesskit", "clipboard", "links", "system_fonts", "wayland", "x11"] }
 egui = "0.37.0"
 egui_extras = { version = "0.37.0", features = ["svg"] }
 fontdb = "0.23"
