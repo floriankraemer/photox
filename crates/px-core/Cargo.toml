@@ -1,0 +1,30 @@
+[package]
+name = "px-core"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+log = "0.4"
+# Pure Rust decoders only, so the Windows cross-build through mingw needs nothing native.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "tiff", "ico", "tga", "qoi", "pnm"] }
+# Scaled IDCT: decodes a JPEG at 1/2, 1/4 or 1/8 of its size when the screen is smaller.
+jpeg-decoder = { version = "0.3", default-features = false }
+fast_image_resize = { version = "6", features = ["image"] }
+kamadak-exif = "0.6"
+resvg = { version = "0.45", default-features = false, features = ["text", "system-fonts", "raster-images"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Imaging", "Win32_System_Com", "Win32_System_Com_StructuredStorage"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes", "CFURL", "CFString", "CFDictionary", "CFNumber"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGBitmapContext", "CGColorSpace", "CGContext", "CGImage"] }
+objc2-image-io = { version = "0.3", default-features = false, features = ["std", "CGImageSource", "objc2-core-graphics"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true
