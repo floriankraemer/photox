@@ -18,6 +18,7 @@ use crate::i18n::{t, tr};
 use crate::prefetch::{DecodePool, Done, Job, JobKey, neighbours};
 use crate::settings::Settings;
 use crate::strip::Strip;
+use crate::waker::Waker;
 use edits::{Edit, ResizeJob};
 use helpers::{file_name_of, pixel_count, placeholder_from, residual, save_error_text};
 use px_core::{Decoded, ResizeTarget, Rotation, SaveError, is_supported_path};
@@ -27,9 +28,6 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
-
-/// Called from worker threads when new results are ready (the GUI passes `ctx.request_repaint`).
-pub type Waker = Arc<dyn Fn() + Send + Sync>;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum LoadStatus {

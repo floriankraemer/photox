@@ -1,6 +1,6 @@
 //! Saving rotations and resizes on short-lived worker threads.
 
-use crate::viewer::Waker;
+use crate::waker::Waker;
 use px_core::{ResizeTarget, Rotation, SaveError};
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;

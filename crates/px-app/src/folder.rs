@@ -3,7 +3,7 @@
 //! Listing runs on a background thread: one `read_dir`, metadata taken from the directory entries
 //! only, natural sort, then the opened file is located. The entry list is replaced as a whole.
 
-use crate::viewer::Waker;
+use crate::waker::Waker;
 use px_core::is_supported_path;
 use std::cmp::Ordering;
 use std::fs;

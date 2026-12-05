@@ -5,7 +5,7 @@
 //! Jobs already running finish; their results still land in the cache.
 
 use crate::cache::Class;
-use crate::viewer::Waker;
+use crate::waker::Waker;
 use px_core::{DecodeRequest, Decoded};
 use std::collections::{HashSet, VecDeque};
 use std::panic::{AssertUnwindSafe, catch_unwind};

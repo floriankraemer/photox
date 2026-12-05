@@ -5,7 +5,7 @@
 //! in the store.
 
 use crate::folder::Entry;
-use crate::viewer::Waker;
+use crate::waker::Waker;
 use px_core::{DecodeRequest, Image, Pixels};
 use px_thumbs::{Request, Thumb, Thumbnailer, bucket};
 use std::cell::Cell;
