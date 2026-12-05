@@ -1,0 +1,127 @@
+name: build
+on:
+  workflow_call:
+    inputs:
+      version: { required: true, type: string }
+env:
+  CARGO_TERM_COLOR: always
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux builds on 22.04 so the binary and .deb run on glibc 2.35 and newer.
+          - { os: ubuntu-22.04,     target: linux-x86_64 }
+          - { os: ubuntu-22.04-arm, target: linux-arm64 }
+          - { os: macos-latest,     target: macos-arm64 }
+          - { os: windows-latest,   target: windows-x86_64 }
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { shell: bash } }
+    env:
+      VERSION: ${{ inputs.version }}
+      PX_GIT_HASH: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { key: "${{ matrix.target }}" }
+      - name: Linux GUI libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev libxcb1-dev
+      - name: Stamp version
+        run: |
+          sed -i.bak "s/^version = \".*\"/version = \"$VERSION\"/" Cargo.toml
+          grep -n '^version' Cargo.toml
+      - name: Build
+        run: |
+          # Not --locked: stamping the version rewrites the workspace crates in Cargo.lock.
+          cargo build --release -p px-gui
+          echo "EXE=target/release/photox$([ "$RUNNER_OS" = Windows ] && echo .exe)" >> "$GITHUB_ENV"
+      - name: Smoke test
+        run: |
+          out=$("$EXE" --version)
+          echo "$out"
+          grep -F "$VERSION" <<< "$out"
+      - name: Archive
+        run: |
+          mkdir out
+          name="photox_${VERSION}_${{ matrix.target }}"
+          mkdir "$name"
+          cp "$EXE" README.md "$name/"
+          if [ "$RUNNER_OS" = Windows ]; then 7z a "out/$name.zip" "$name" > /dev/null
+          else tar -czf "out/$name.tar.gz" "$name"; fi
+      - name: Disk image
+        if: runner.os == 'macOS'
+        run: |
+          dmg="out/photox_${VERSION}_${{ matrix.target }}.dmg"
+          packaging/macos/build-dmg.sh "$EXE" "$VERSION" "$dmg"
+          mnt=$(mktemp -d)
+          hdiutil attach "$dmg" -mountpoint "$mnt" -nobrowse -quiet
+          trap 'hdiutil detach "$mnt" -quiet' EXIT
+          grep -F "$VERSION" <<< "$("$mnt/photox.app/Contents/MacOS/photox" --version)"
+      - name: Debian package
+        if: runner.os == 'Linux'
+        run: |
+          cargo install --locked cargo-deb
+          cargo deb -p px-gui --no-build -o "out/photox_${VERSION}_${{ matrix.target }}.deb"
+          dpkg-deb -I out/*.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: photox-${{ matrix.target }}
+          path: out/*
+          if-no-files-found: error
+
+  msi:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: photox-windows-x86_64, path: win }
+      - name: Build MSI
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends msitools wixl
+          unzip -q win/*.zip -d win
+          mkdir out
+          packaging/windows/build-msi.sh "$(echo win/photox_*/photox.exe)" "$VERSION" "out/photox_${VERSION}_windows-x86_64.msi"
+          msiinfo suminfo out/*.msi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: photox-msi
+          path: out/*.msi
+          if-no-files-found: error
+
+  flatpak:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest,    arch: x86_64,  target: linux-x86_64 }
+          - { os: ubuntu-24.04-arm, arch: aarch64, target: linux-arm64 }
+    runs-on: ${{ matrix.os }}
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08
+      options: --privileged
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stamp version
+        run: sed -i.bak "s/^version = \".*\"/version = \"$VERSION\"/" Cargo.toml
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: photox_${{ inputs.version }}_${{ matrix.target }}.flatpak
+          manifest-path: packaging/flatpak/io.github.floriankraemer.photox.yml
+          arch: ${{ matrix.arch }}
+          cache-key: flatpak-${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: photox-flatpak-${{ matrix.target }}
+          path: photox_*.flatpak
+          if-no-files-found: error
