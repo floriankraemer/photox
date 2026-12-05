@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=photox
+GenericName=Image Viewer
+Comment=Fast image viewer
+Exec=photox %F
+Icon=io.github.floriankraemer.photox
+Terminal=false
+Categories=Graphics;Viewer;
+MimeType=image/jpeg;image/png;image/gif;image/webp;image/bmp;image/tiff;image/svg+xml;image/vnd.microsoft.icon;image/x-tga;image/x-qoi;image/x-portable-anymap;

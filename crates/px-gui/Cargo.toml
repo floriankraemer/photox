@@ -6,6 +6,7 @@ publish.workspace = true
 authors.workspace = true
 license.workspace = true
 rust-version.workspace = true
+description = "Fast image viewer"
 
 [[bin]]
 name = "photox"
@@ -38,3 +39,17 @@ winresource = "0.1.34"
 
 [lints]
 workspace = true
+
+[package.metadata.deb]
+name = "photox"
+maintainer = "Florian Krämer <floriankraemer@users.noreply.github.com>"
+section = "graphics"
+priority = "optional"
+depends = "$auto"
+extended-description = "photox opens images instantly: it decodes at screen size, prefetches neighbours and shows a filmstrip of the folder. It rotates JPEG files losslessly and resizes images."
+assets = [
+    ["target/release/photox", "usr/bin/", "755"],
+    ["../../packaging/io.github.floriankraemer.photox.desktop", "usr/share/applications/", "644"],
+    ["../../packaging/io.github.floriankraemer.photox.metainfo.xml", "usr/share/metainfo/", "644"],
+    ["../../assets/icon.png", "usr/share/icons/hicolor/512x512/apps/io.github.floriankraemer.photox.png", "644"],
+]

@@ -1,0 +1,37 @@
+# Local/CI bundle build. Flathub itself forbids network access during the build and needs
+# a generated cargo-sources.json instead of --share=network.
+app-id: io.github.floriankraemer.photox
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: photox
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # File dialogs go through the portal (rfd), so no GTK is needed in the runtime.
+  # Opens, rotates and resizes files anywhere in the user's folders.
+  - --filesystem=host
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  build-args:
+    - --share=network
+modules:
+  - name: photox
+    buildsystem: simple
+    build-options:
+      env:
+        CARGO_HOME: /run/build/photox/cargo
+    build-commands:
+      - cargo build --release -p px-gui
+      - install -Dm755 target/release/photox /app/bin/photox
+      - install -Dm644 packaging/io.github.floriankraemer.photox.desktop /app/share/applications/io.github.floriankraemer.photox.desktop
+      - install -Dm644 packaging/io.github.floriankraemer.photox.metainfo.xml /app/share/metainfo/io.github.floriankraemer.photox.metainfo.xml
+      - install -Dm644 assets/icon.png /app/share/icons/hicolor/512x512/apps/io.github.floriankraemer.photox.png
+    sources:
+      - type: dir
+        path: ../..
+        skip: [.git, target, dist, .flatpak-builder, build-dir]

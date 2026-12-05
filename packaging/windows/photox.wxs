@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Built with wixl (msitools): packaging/windows/build-msi.sh. Only the WiX 3 subset wixl supports is used. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="photox" Language="1033" Version="$(var.Version)"
+           Manufacturer="Florian Krämer" UpgradeCode="6f1c2a52-8d0e-4b4e-9a53-3c5f1d7e9b21">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine"/>
+    <MajorUpgrade DowngradeErrorMessage="A newer version of photox is already installed."/>
+    <Media Id="1" Cabinet="photox.cab" EmbedCab="yes"/>
+    <Icon Id="photox.ico" SourceFile="$(var.Icon)"/>
+    <Property Id="ARPPRODUCTICON" Value="photox.ico"/>
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLDIR" Name="photox">
+          <Component Id="MainExe" Guid="b0c4f5e1-3a62-4f0b-8d77-2e9a61c4d3a8" Win64="yes">
+            <File Id="PhotoxExe" Name="photox.exe" Source="$(var.Exe)" KeyPath="yes"/>
+          </Component>
+          <Component Id="OpenWith" Guid="e7a1d3c9-5b84-4c2f-a6d0-91f3b8e24c57" Win64="yes">
+            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\photox.exe" Name="FriendlyAppName" Type="string" Value="photox" KeyPath="yes"/>
+            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\photox.exe\shell\open\command" Type="string" Value="&quot;[INSTALLDIR]photox.exe&quot; &quot;%1&quot;"/>
+          </Component>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Component Id="StartMenu" Guid="4d9e6b20-c1a7-4e35-b8f2-7a03c5d9e164" Win64="yes">
+          <Shortcut Id="PhotoxShortcut" Name="photox" Target="[INSTALLDIR]photox.exe" Icon="photox.ico"/>
+          <RegistryValue Root="HKCU" Key="Software\photox" Name="installed" Type="integer" Value="1" KeyPath="yes"/>
+        </Component>
+      </Directory>
+    </Directory>
+
+    <Feature Id="Main" Title="photox" Level="1">
+      <ComponentRef Id="MainExe"/>
+      <ComponentRef Id="OpenWith"/>
+      <ComponentRef Id="StartMenu"/>
+    </Feature>
+  </Product>
+</Wix>

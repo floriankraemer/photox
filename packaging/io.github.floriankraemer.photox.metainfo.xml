@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.floriankraemer.photox</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>photox</name>
+  <summary>Fast image viewer</summary>
+  <description>
+    <p>photox opens images instantly: it decodes at screen size, prefetches the neighbouring files and shows a filmstrip of the folder.</p>
+    <p>It rotates JPEG files losslessly and resizes images to a copy or the original.</p>
+  </description>
+  <launchable type="desktop-id">io.github.floriankraemer.photox.desktop</launchable>
+  <url type="homepage">https://github.com/floriankraemer/photox</url>
+  <url type="bugtracker">https://github.com/floriankraemer/photox/issues</url>
+  <provides><binary>photox</binary></provides>
+  <content_rating type="oars-1.1"/>
+</component>
