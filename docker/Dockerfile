@@ -35,6 +35,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 ENV CARGO_TARGET_DIR=/workspace/target
 
+# deb-builder: linux-builder plus cargo-deb, for the .deb package.
+FROM linux-builder AS deb-builder
+
+RUN cargo install --locked cargo-deb
+
 # windows-builder: mingw-w64 cross toolchain for the windows-gnu target.
 FROM base AS windows-builder
 
@@ -53,3 +58,11 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 
 FROM scratch AS windows-artifact
 COPY --from=windows-builder /out/ /windows/
+
+# msi-builder: wixl turns packaging/windows/photox.wxs plus the exe into an MSI.
+FROM debian:bookworm-slim AS msi-builder
+
+RUN apt-get update && apt-get install -y --no-install-recommends msitools wixl \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
