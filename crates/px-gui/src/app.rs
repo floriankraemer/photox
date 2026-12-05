@@ -7,6 +7,7 @@ use crate::dialogs::{self, ExitChoice, TargetDialog, TargetOutcome};
 use crate::filmstrip::{self, Filmstrip};
 use crate::resize::{Outcome as ResizeOutcome, ResizeDialog};
 use crate::settings;
+use crate::statusbar;
 use crate::theme;
 use crate::toast::{self, Toast};
 use crate::toolbar;
@@ -265,12 +266,12 @@ impl App {
     fn panels(&mut self, ui: &mut egui::Ui) -> Option<Command> {
         let mut clicked = None;
         if !self.fullscreen {
-            let info = toolbar::Info {
-                percent: self.canvas.percent(),
-            };
-            egui::Panel::top("toolbar")
-                .show(ui, |ui| clicked = toolbar::show(ui, &self.viewer, &info));
+            egui::Panel::top("toolbar").show(ui, |ui| clicked = toolbar::show(ui, &self.viewer));
         }
+        egui::Panel::bottom("statusbar").show(ui, |ui| {
+            let (viewer, canvas) = (&self.viewer, &mut self.canvas);
+            clicked = statusbar::show(ui, viewer, canvas, self.fullscreen).or(clicked);
+        });
         self.filmstrip_panel(ui);
         egui::CentralPanel::default()
             .frame(egui::Frame::new())

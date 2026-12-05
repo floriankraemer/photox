@@ -3,27 +3,22 @@
 use crate::command::{Command, tip};
 use crate::icons::{self, Icon};
 use crate::theme;
-use egui::{Align, Layout, Response, RichText, Role, Sense, Ui, WidgetInfo, vec2};
-use px_app::{Rotation, Viewer, t, tr};
+use egui::{Response, Role, Sense, Ui, WidgetInfo, vec2};
+use px_app::{Rotation, Viewer};
 
-const BUTTON: egui::Vec2 = egui::Vec2::new(30.0, 28.0);
+pub const BUTTON: egui::Vec2 = egui::Vec2::new(30.0, 28.0);
 const ICON_SIZE: f32 = 18.0;
 
 /// A toolbar button: its command, icon and whether it is a toggle that is on.
-struct Item {
-    command: Command,
-    icon: Icon,
-    enabled: bool,
-    active: bool,
-}
-
-/// What the toolbar needs to know about the app beyond the viewer.
-pub struct Info {
-    pub percent: u32,
+pub struct Item {
+    pub command: Command,
+    pub icon: Icon,
+    pub enabled: bool,
+    pub active: bool,
 }
 
 /// Draws the toolbar; returns the command of the clicked button.
-pub fn show(ui: &mut Ui, viewer: &Viewer, info: &Info) -> Option<Command> {
+pub fn show(ui: &mut Ui, viewer: &Viewer) -> Option<Command> {
     let mut clicked = None;
     ui.horizontal(|ui| {
         ui.spacing_mut().interact_size.y = BUTTON.y;
@@ -31,9 +26,6 @@ pub fn show(ui: &mut Ui, viewer: &Viewer, info: &Info) -> Option<Command> {
             clicked = group_buttons(ui, group).or(clicked);
             ui.separator();
         }
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            status(ui, viewer, info)
-        });
     });
     clicked
 }
@@ -90,7 +82,7 @@ fn groups(viewer: &Viewer) -> [Vec<Item>; 5] {
 }
 
 /// A flat icon button with a tooltip; `active` toggles stay highlighted.
-fn button(ui: &mut Ui, item: &Item) -> Response {
+pub fn button(ui: &mut Ui, item: &Item) -> Response {
     let sense = if item.enabled {
         Sense::click()
     } else {
@@ -116,35 +108,4 @@ fn button(ui: &mut Ui, item: &Item) -> Response {
         color,
     );
     response.on_hover_text(label)
-}
-
-/// Right side, from the right edge inwards: unsaved marker, zoom, size, position.
-fn status(ui: &mut Ui, viewer: &Viewer, info: &Info) {
-    let dim = |text: String| RichText::new(text).color(theme::dim());
-    if viewer.rotation() != Rotation::R0 {
-        ui.label(RichText::new(t("status.unsaved")).color(theme::accent()));
-    }
-    if viewer.shown().is_none() {
-        return;
-    }
-    ui.label(dim(tr(
-        "status.zoom",
-        &[("percent", &info.percent.to_string())],
-    )));
-    if let Some((width, height)) = viewer.current_size() {
-        ui.label(dim(tr(
-            "status.size",
-            &[
-                ("width", &width.to_string()),
-                ("height", &height.to_string()),
-            ],
-        )));
-    }
-    if let Some(index) = viewer.index() {
-        let (index, total) = ((index + 1).to_string(), viewer.entries().len().to_string());
-        ui.label(dim(tr(
-            "status.position",
-            &[("index", &index), ("total", &total)],
-        )));
-    }
 }

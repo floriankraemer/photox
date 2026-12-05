@@ -181,6 +181,20 @@ impl Canvas {
         (self.scale * 100.0).round() as u32
     }
 
+    /// The scale shown on screen (physical px per image px; 1.0 is 100 %).
+    pub fn scale(&self) -> f32 {
+        self.scale
+    }
+
+    pub fn is_fit(&self) -> bool {
+        self.zoom == Zoom::Fit
+    }
+
+    /// Zooms to `percent` about the canvas center (the zoom slider).
+    pub fn zoom_to_percent(&mut self, percent: f64) {
+        self.set_scale(percent as f32 / 100.0, Vec2::ZERO);
+    }
+
     pub fn zoom_fit(&mut self) {
         self.zoom = Zoom::Fit;
         self.pan = Vec2::ZERO;

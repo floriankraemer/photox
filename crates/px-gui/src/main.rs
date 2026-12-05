@@ -12,6 +12,7 @@ mod modal;
 mod resize;
 mod settings;
 mod startup;
+mod statusbar;
 mod theme;
 mod tiler;
 mod toast;
