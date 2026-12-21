@@ -16,7 +16,10 @@ jobs:
   build:
     needs: [test, version]
     uses: ./.github/workflows/build.yml
-    with: { version: "${{ needs.version.outputs.version }}" }
+    with:
+      version: ${{ needs.version.outputs.version }}
+      # `+` is awkward in URLs, so the rolling build has fixed file names.
+      asset_prefix: photox-latest
   publish:
     needs: build
     runs-on: ubuntu-latest
@@ -24,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: assets, pattern: "photox-*", merge-multiple: true }
-      - run: cd assets && sha256sum -- * > SHA256SUMS
+      - run: cd assets && for f in *; do sha256sum -- "$f" > "$f.sha256"; done && cat -- *.sha256 > SHA256SUMS
       # delete + create (not edit) so assets from older runs never linger
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |

@@ -1,7 +1,12 @@
 name: release
+# A vX.Y.Z[-pre] tag cuts a draft release.
+# Manual runs and packaging pull requests build every package without publishing.
 on:
   push: { tags: ["v*"] }
-permissions: { contents: write }
+  pull_request:
+    paths: [.github/workflows/build.yml, .github/workflows/release.yml, packaging/**, assets/**]
+  workflow_dispatch:
+permissions: { contents: read }
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -12,6 +17,7 @@ jobs:
       - id: v
         run: |
           tag="$GITHUB_REF_NAME"
+          [ "$GITHUB_REF_TYPE" = tag ] || tag=v0.0.0-dryrun
           re='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
           [[ "$tag" =~ $re ]] || { echo "::error::tag '$tag' is not strict semver (vMAJOR.MINOR.PATCH[-pre])"; exit 1; }
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
@@ -22,18 +28,25 @@ jobs:
   build:
     needs: [validate, test]
     uses: ./.github/workflows/build.yml
-    with: { version: "${{ needs.validate.outputs.version }}" }
+    with:
+      version: ${{ needs.validate.outputs.version }}
+      asset_prefix: photox-v${{ needs.validate.outputs.version }}
   publish:
     needs: [validate, build]
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
+    permissions: { contents: write }
     steps:
       - uses: actions/download-artifact@v4
         with: { path: assets, pattern: "photox-*", merge-multiple: true }
-      - run: cd assets && sha256sum -- * > SHA256SUMS
+      - run: cd assets && for f in *; do sha256sum -- "$f" > "$f.sha256"; done && cat -- *.sha256 > SHA256SUMS
       - env:
           GH_TOKEN: ${{ github.token }}
           PRERELEASE: ${{ needs.validate.outputs.prerelease == 'true' && '1' || '' }}
         run: |
+          printf '%s\n' \
+            "The macOS build is not notarized: on first start use right-click → Open, or run \`xattr -cr /Applications/photox.app\`." \
+            > notes.md
           gh release create "$GITHUB_REF_NAME" assets/* --repo "$GITHUB_REPOSITORY" \
-            --title "$GITHUB_REF_NAME" --draft --generate-notes \
+            --title "$GITHUB_REF_NAME" --draft --generate-notes --notes-file notes.md \
             ${PRERELEASE:+--prerelease}
