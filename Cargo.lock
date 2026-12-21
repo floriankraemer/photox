@@ -2929,7 +2929,6 @@ dependencies = [
  "px-core",
  "rfd",
  "serde",
- "tempfile",
  "toml",
  "winit",
  "winresource",
