@@ -14,18 +14,13 @@ const SLIDER_WIDTH: f32 = 140.0;
 const PERCENT_WIDTH: f32 = 48.0;
 
 /// Draws the bar; returns the command of the clicked button. The slider zooms the canvas directly.
-pub fn show(
-    ui: &mut Ui,
-    viewer: &Viewer,
-    canvas: &mut Canvas,
-    fullscreen: bool,
-) -> Option<Command> {
+pub fn show(ui: &mut Ui, viewer: &Viewer, canvas: &mut Canvas) -> Option<Command> {
     let mut clicked = None;
     ui.horizontal(|ui| {
         ui.spacing_mut().interact_size.y = toolbar::BUTTON.y;
         info(ui, viewer);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            clicked = controls(ui, viewer, canvas, fullscreen);
+            clicked = controls(ui, viewer, canvas);
         });
     });
     clicked
@@ -56,12 +51,7 @@ fn info(ui: &mut Ui, viewer: &Viewer) {
 }
 
 /// Right side, from the right edge inwards: fullscreen, fit, zoom percent, slider.
-fn controls(
-    ui: &mut Ui,
-    viewer: &Viewer,
-    canvas: &mut Canvas,
-    fullscreen: bool,
-) -> Option<Command> {
+fn controls(ui: &mut Ui, viewer: &Viewer, canvas: &mut Canvas) -> Option<Command> {
     let image = viewer.shown().is_some();
     let item = |command, icon, enabled, active| Item {
         command,
@@ -70,7 +60,7 @@ fn controls(
         active,
     };
     let buttons = [
-        item(Command::Fullscreen, Icon::Maximize, true, fullscreen),
+        item(Command::Fullscreen, Icon::Maximize, true, false),
         item(
             Command::ZoomFit,
             Icon::Scan,
