@@ -2,7 +2,7 @@ name: latest
 on:
   push: { branches: [master] }
   workflow_dispatch:
-permissions: { contents: write }
+permissions: { contents: read }
 concurrency: { group: latest, cancel-in-progress: true }
 jobs:
   test:
@@ -23,6 +23,7 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
+    permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

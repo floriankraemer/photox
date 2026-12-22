@@ -62,3 +62,4 @@ RUN apt-get update && apt-get install -y --no-install-recommends msitools wixl \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /workspace
+USER nobody
