@@ -1,0 +1,9 @@
+# Coverage moves by fractions of a percent between runs; only a real drop should fail a commit.
+coverage:
+  status:
+    project:
+      default:
+        threshold: 1%
+    patch:
+      default:
+        threshold: 1%
