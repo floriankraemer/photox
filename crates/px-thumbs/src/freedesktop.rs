@@ -128,8 +128,9 @@ fn file_uri(path: &Path) -> String {
     uri
 }
 
+// MD5 is mandated by the freedesktop thumbnail spec for the cache file name; it protects nothing.
 fn hex_md5(text: &str) -> String {
-    Md5::digest(text.as_bytes())
+    Md5::digest(text.as_bytes()) // NOSONAR
         .iter()
         .map(|b| format!("{b:02x}"))
         .collect()
