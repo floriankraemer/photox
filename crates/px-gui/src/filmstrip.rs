@@ -6,14 +6,17 @@ use egui::{
     Color32, ColorImage, Context, CornerRadius, Frame, Margin, Rect, ScrollArea, Sense, Stroke,
     StrokeKind, TextureHandle, TextureId, Ui, pos2, vec2,
 };
-use px_app::Viewer;
+use px_app::{MAX_STRIP_SIZE, MIN_STRIP_SIZE, Viewer};
 use std::collections::HashMap;
 use std::ops::Range;
 
 /// Gap between tiles in points.
 const SPACING: f32 = 6.0;
-/// Vertical and horizontal padding of the panel.
+/// Padding of the panel on the left, right and bottom.
 const PAD: i8 = 6;
+/// Top padding, which holds the resize handle.
+const HANDLE_ROW: i8 = 14;
+const HANDLE_SIZE: egui::Vec2 = egui::Vec2::new(40.0, 4.0);
 /// Thumbnails this many tiles outside the visible range stay cached.
 const KEEP_TILES: usize = 24;
 
@@ -64,6 +67,9 @@ pub struct Filmstrip {
     last_index: Option<usize>,
     offset: f32,
     pending_offset: Option<f32>,
+    /// Tile edge while the handle is dragged; committed to the settings when the drag ends.
+    live_size: Option<f32>,
+    resized: Option<u32>,
 }
 
 impl Default for Filmstrip {
@@ -81,6 +87,39 @@ impl Filmstrip {
             last_index: None,
             offset: 0.0,
             pending_offset: None,
+            live_size: None,
+            resized: None,
+        }
+    }
+
+    /// The tile edge chosen by a finished handle drag, once.
+    pub fn take_resized(&mut self) -> Option<u32> {
+        self.resized.take()
+    }
+
+    /// The handle in the middle of the panel's top edge: dragging up makes the tiles bigger.
+    fn handle(&mut self, ui: &mut Ui, size: f32) {
+        let top = ui.max_rect().top() - f32::from(HANDLE_ROW);
+        let center = pos2(ui.max_rect().center().x, top + f32::from(HANDLE_ROW) / 2.0);
+        let hit = Rect::from_center_size(center, vec2(HANDLE_SIZE.x * 1.5, f32::from(HANDLE_ROW)));
+        let response = ui
+            .interact(hit, ui.scope_id().with("resize"), Sense::drag())
+            .on_hover_cursor(egui::CursorIcon::ResizeVertical);
+        let active = response.hovered() || response.dragged();
+        let color = if active {
+            theme::accent()
+        } else {
+            theme::dim()
+        };
+        let bar = Rect::from_center_size(center, HANDLE_SIZE);
+        ui.painter().rect_filled(bar, CornerRadius::same(2), color);
+        if response.dragged() {
+            let next = (size - response.drag_delta().y)
+                .clamp(MIN_STRIP_SIZE as f32, MAX_STRIP_SIZE as f32);
+            self.live_size = Some(next);
+        }
+        if response.drag_stopped() {
+            self.resized = self.live_size.take().map(|s| s.round() as u32);
         }
     }
 
@@ -147,7 +186,9 @@ impl Filmstrip {
 
     /// Shows the strip. Call only when it is visible.
     pub fn show(&mut self, ui: &mut Ui, viewer: &mut Viewer) {
-        let size = viewer.settings().filmstrip_size as f32;
+        let configured = viewer.settings().filmstrip_size as f32;
+        let size = self.live_size.unwrap_or(configured);
+        self.handle(ui, size);
         let pitch = size + SPACING;
         self.plan_scroll(ui, viewer, pitch, size);
         let mut area = ScrollArea::horizontal()
@@ -262,7 +303,12 @@ fn paint_placeholder(ui: &Ui, rect: Rect, path: &std::path::Path) {
 
 /// The panel frame: the usual bottom-panel look with tight padding.
 pub fn frame(ctx: &Context) -> Frame {
-    Frame::side_top_panel(&ctx.global_style()).inner_margin(Margin::symmetric(PAD, PAD))
+    Frame::side_top_panel(&ctx.global_style()).inner_margin(Margin {
+        left: PAD,
+        right: PAD,
+        top: HANDLE_ROW,
+        bottom: PAD,
+    })
 }
 
 #[cfg(test)]

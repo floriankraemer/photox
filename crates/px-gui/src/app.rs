@@ -260,6 +260,9 @@ impl App {
             .frame(frame)
             .resizable(false)
             .show(ui, |ui| self.filmstrip.show(ui, &mut self.viewer));
+        if let Some(size) = self.filmstrip.take_resized() {
+            self.update_settings(ui.ctx(), |s| s.filmstrip_size = size);
+        }
     }
 
     /// Toolbar, filmstrip and canvas; returns the command a button asked for.
