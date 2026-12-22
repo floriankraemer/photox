@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/logo.jpeg" alt="photox logo" width="320"></p>
+<p align="center"><img src="assets/icon.png" alt="photox logo" width="128"></p>
 
 # photox
 
