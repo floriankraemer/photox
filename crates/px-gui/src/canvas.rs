@@ -191,8 +191,10 @@ impl Canvas {
     }
 
     /// Zooms to `percent` about the canvas center (the zoom slider).
+    /// Always a free zoom, so the slider can shrink the image below the fit scale instead of snapping back to it.
     pub fn zoom_to_percent(&mut self, percent: f64) {
         self.set_scale(percent as f32 / 100.0, Vec2::ZERO);
+        self.zoom = Zoom::Free(self.scale);
     }
 
     pub fn zoom_fit(&mut self) {
