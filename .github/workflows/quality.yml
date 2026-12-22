@@ -1,0 +1,80 @@
+name: Quality
+
+on:
+  push:
+    branches: [master]
+    paths-ignore:
+      - docs/**
+      - "**/*.md"
+  pull_request:
+    paths-ignore:
+      - docs/**
+      - "**/*.md"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  coverage:
+    name: Coverage and code quality
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # publish the badge data to the `badges` branch
+      id-token: write   # Codecov upload via OIDC (no token secret)
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}   # SonarCloud analysis runs only when this secret is set (not on fork PRs)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+          components: llvm-tools-preview
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2
+        with:
+          tool: cargo-llvm-cov
+
+      - name: Linux GUI libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev libxcb1-dev xvfb xauth libgl1 libegl1
+      - name: Test with coverage
+        shell: bash   # pipefail, so tee does not hide a test failure
+        run: xvfb-run -a make coverage-lcov 2>&1 | tee test.log
+
+      - name: Upload coverage to Codecov
+        if: always() && github.event.pull_request.head.repo.fork != true
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
+        with:
+          use_oidc: true
+          files: lcov.info
+          disable_search: true
+          fail_ci_if_error: false
+
+      - name: SonarCloud scan
+        if: always() && env.SONAR_TOKEN != ''
+        continue-on-error: true   # a SonarCloud outage must not fail the build
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+
+      # Badge data (shields.io endpoint JSON) computed from this run; published to the `badges` branch on pushes to the default branch.
+      - name: Badge data
+        if: always()
+        run: python3 .github/scripts/badges.py >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish badges
+        if: always() && github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd badges
+          git init -q -b badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Badges for ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" badges

@@ -14,7 +14,7 @@ DOCKER_USER = --user $(shell id -u):$(shell id -g) -e HOME=/tmp
 DOCKER_MOUNTS = -v "$(CURDIR)":/workspace -w /workspace -v photox-cargo-registry:/usr/local/cargo/registry
 RUN_LINUX = $(DOCKER) run --rm --init $(DOCKER_USER) $(DOCKER_MOUNTS) $(LINUX_IMAGE)
 
-.PHONY: help all debug release gui test lint coupling audit fmt check linux-image msi-image test-container build build-windows deb msi clean
+.PHONY: help all debug release gui test coverage-lcov lint coupling audit fmt check linux-image msi-image test-container build build-windows deb msi clean
 
 .DEFAULT_GOAL := help
 
@@ -50,6 +50,10 @@ gui:
 ## Run all tests on the host
 test:
 	$(CARGO) test --workspace
+
+## lcov.info for CI uploads (needs cargo-llvm-cov); egui rendering in px-gui is excluded
+coverage-lcov:
+	$(CARGO) llvm-cov --workspace --lcov --output-path lcov.info --ignore-filename-regex 'px-gui/'
 
 ## Clippy with warnings as errors
 lint:

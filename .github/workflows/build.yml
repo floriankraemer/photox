@@ -3,6 +3,7 @@ on:
   workflow_call:
     inputs:
       version: { required: true, type: string }
+      asset_prefix: { required: true, type: string }
 env:
   CARGO_TERM_COLOR: always
 jobs:
@@ -21,6 +22,7 @@ jobs:
     env:
       VERSION: ${{ inputs.version }}
       PX_GIT_HASH: ${{ github.sha }}
+      PREFIX: ${{ inputs.asset_prefix }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -48,7 +50,7 @@ jobs:
       - name: Archive
         run: |
           mkdir out
-          name="photox_${VERSION}_${{ matrix.target }}"
+          name="${PREFIX}-${{ matrix.target }}"
           mkdir "$name"
           cp "$EXE" README.md "$name/"
           if [ "$RUNNER_OS" = Windows ]; then 7z a "out/$name.zip" "$name" > /dev/null
@@ -56,7 +58,7 @@ jobs:
       - name: Disk image
         if: runner.os == 'macOS'
         run: |
-          dmg="out/photox_${VERSION}_${{ matrix.target }}.dmg"
+          dmg="out/${PREFIX}-${{ matrix.target }}.dmg"
           packaging/macos/build-dmg.sh "$EXE" "$VERSION" "$dmg"
           mnt=$(mktemp -d)
           hdiutil attach "$dmg" -mountpoint "$mnt" -nobrowse -quiet
@@ -66,8 +68,25 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           cargo install --locked cargo-deb
-          cargo deb -p px-gui --no-build -o "out/photox_${VERSION}_${{ matrix.target }}.deb"
+          cargo deb -p px-gui --no-build -o "out/${PREFIX}-${{ matrix.target }}.deb"
           dpkg-deb -I out/*.deb
+      # Pinned by tag and content hash, so a supply-chain change fails loudly.
+      # x86_64 only: arm64 ships tar.gz, .deb and Flatpak.
+      - name: AppImage
+        if: matrix.target == 'linux-x86_64'
+        run: |
+          appdir="$RUNNER_TEMP/AppDir"
+          install -Dm755 "$EXE" "$appdir/usr/bin/photox"
+          ln -s usr/bin/photox "$appdir/AppRun"
+          cp packaging/io.github.floriankraemer.photox.desktop "$appdir/"
+          cp assets/icon.png "$appdir/io.github.floriankraemer.photox.png"
+          curl --proto '=https' --tlsv1.2 -fsSL -o appimagetool \
+            https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool" | sha256sum -c -
+          chmod +x appimagetool
+          image="out/${PREFIX}-${{ matrix.target }}.AppImage"
+          ARCH=x86_64 ./appimagetool --appimage-extract-and-run "$appdir" "$image"
+          grep -F "$VERSION" <<< "$("$image" --appimage-extract-and-run --version)"
       - uses: actions/upload-artifact@v4
         with:
           name: photox-${{ matrix.target }}
@@ -79,6 +98,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ inputs.version }}
+      PREFIX: ${{ inputs.asset_prefix }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -89,7 +109,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends msitools wixl
           unzip -q win/*.zip -d win
           mkdir out
-          packaging/windows/build-msi.sh "$(echo win/photox_*/photox.exe)" "$VERSION" "out/photox_${VERSION}_windows-x86_64.msi"
+          packaging/windows/build-msi.sh "$(echo win/photox-*/photox.exe)" "$VERSION" "out/${PREFIX}-windows-x86_64.msi"
           msiinfo suminfo out/*.msi
       - uses: actions/upload-artifact@v4
         with:
@@ -116,12 +136,12 @@ jobs:
         run: sed -i.bak "s/^version = \".*\"/version = \"$VERSION\"/" Cargo.toml
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
-          bundle: photox_${{ inputs.version }}_${{ matrix.target }}.flatpak
+          bundle: ${{ inputs.asset_prefix }}-${{ matrix.target }}.flatpak
           manifest-path: packaging/flatpak/io.github.floriankraemer.photox.yml
           arch: ${{ matrix.arch }}
           cache-key: flatpak-${{ matrix.arch }}
       - uses: actions/upload-artifact@v4
         with:
           name: photox-flatpak-${{ matrix.target }}
-          path: photox_*.flatpak
+          path: photox-*.flatpak
           if-no-files-found: error
